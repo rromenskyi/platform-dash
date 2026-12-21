@@ -19,8 +19,13 @@ ENV NODE_ENV=production
 
 # Re-install with dev deps stripped — adapter-node's runtime needs
 # only the production tree, ~70% smaller than the build-stage one.
+# Then drop npm, npx and corepack: the container only runs `node`, and
+# the npm bundled with the base image carries its own dependency CVEs
+# (tar, pacote, sigstore, cross-spawn, ...) that image scans report.
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /root/.npm
 
 COPY --from=builder /app/build ./build
 COPY start.js ./
